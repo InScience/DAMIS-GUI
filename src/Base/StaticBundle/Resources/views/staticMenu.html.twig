@@ -1,12 +1,14 @@
-{% if pages|length > 0 %}
-    <li class="dropdown">
-        <a data-toggle="dropdown" class="dropdown-toggle" href="#"><span class="glyphicon glyphicon-question-sign"></span>  <b class="caret"></b></a>
-        <ul class="dropdown-menu">
-            {% for entity in pages %}
-                <li>
-                    <a href="{{ path('page_show', { 'slug': entity.slug }) }}">{{ entity.title }}</a>
-                </li>
-            {% endfor %}
-        </ul>
-    </li>
-{% endif %}
+<li class="dropdown">
+    <a data-toggle="dropdown" class="dropdown-toggle" href="#"><span class="glyphicon glyphicon-question-sign"></span>  <b class="caret"></b></a>
+    <ul class="dropdown-menu">
+        {% for entity in pages %}
+            <li>
+                <a href="{{ path('page_show', { 'slug': entity.slug }) }}">{{ entity.title }}</a>
+            </li>
+        {% endfor %}
+        {% if pages|length > 0 %}
+            <li class="divider"></li>
+        {% endif %}
+        <li><a href="{{ path('statistics') }}">{{ 'statistics.menu'|trans({}, 'general') }} <span class="glyphicon glyphicon-stats"></span></a></li>
+    </ul>
+</li>

@@ -3,7 +3,8 @@
 #  1. reads the new lines of the apache access logs into the AWStats database (/var/lib/awstats);
 #  2. rebuilds the static pages of the current month in Lithuanian and English (/var/www/awstats/<lang>/<YYYY-MM>);
 #  3. once per month, rebuilds the previous month after its last lines were read (final pages);
-#  4. deletes access log files older than LOG_RETENTION_DAYS (default 90).
+#  4. when the configuration changed (e.g. a section hidden), rebuilds the pages of every month with data;
+#  5. deletes access log files older than LOG_RETENTION_DAYS (default 90).
 set -euo pipefail
 
 CONFIG=damis
@@ -59,6 +60,17 @@ prev_month=$(date -d "$year-$month-01 -1 day" +%m)
 if [ -f "$DATA/awstats$prev_month$prev_year.$CONFIG.txt" ] && [ ! -e "$OUT/.final-$prev_year-$prev_month" ]; then
     build "$prev_year" "$prev_month"
     touch "$OUT/.final-$prev_year-$prev_month"
+fi
+
+# pages built with an older configuration (e.g. still listing visitor IP addresses) are rebuilt once
+config_sum=$(md5sum "/etc/awstats/awstats.$CONFIG.conf" | cut -d' ' -f1)
+if [ "$(cat "$OUT/.config-md5" 2>/dev/null)" != "$config_sum" ]; then
+    for data in "$DATA"/awstats[0-9][0-9][0-9][0-9][0-9][0-9]."$CONFIG".txt; do
+        [ -e "$data" ] || continue
+        stamp=${data#"$DATA/awstats"}
+        build "${stamp:2:4}" "${stamp:0:2}"
+    done
+    echo "$config_sum" > "$OUT/.config-md5"
 fi
 
 deleted=$(find "$LOGS" -maxdepth 1 -type f -name 'access.*.log' -mtime +"$RETENTION" -print -delete | wc -l)

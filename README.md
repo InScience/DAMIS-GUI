@@ -77,19 +77,64 @@ administrator account it also runs `tests/smoke/smoke.sh`; the password is typed
     export SMOKE_USER=<admin>; read -rsp 'password: ' SMOKE_PASSWORD; export SMOKE_PASSWORD
     sudo --preserve-env=SMOKE_USER,SMOKE_PASSWORD deploy/deploy.sh
 
-**Backups:** `deploy/backup.sh` (database dump, `public/uploads`, `services.yml`, `.env`, repository revisions) runs
-daily at 03:15 from `/etc/cron.d/damis-backup` (installed by `deploy.sh`) into `/var/backups/damis/daily/<timestamp>/`,
-keeps 30 days (`BACKUP_KEEP_DAYS`), log `/var/log/damis-backup.log`; a failed backup is removed, not kept half-done.
-`deploy.sh` keeps its own backups in `/var/backups/damis/<timestamp>/` (remove old ones by hand). To copy them off the
-server: `sudo rsync -a /var/backups/damis/ <elsewhere>`. Restore (B = a backup directory, in `~/DAMIS-GUI`):
-
-    sudo docker compose stop php                     # no requests or cron jobs meanwhile
-    gzip -dc $B/database.sql.gz | sudo docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot "$MYSQL_DATABASE"'
-    sudo tar -C public -xzf $B/uploads.tar.gz        # only if the uploaded files are needed too
-    sudo docker compose start php
+Backups: see the next section.
 
 Everyday commands, in `~/DAMIS-GUI`: `sudo docker compose ps`, `sudo docker compose logs -f php`,
 `sudo docker compose exec -u www-data php bin/console <command>`.
+
+Backups (damis.midas.lt)
+=========
+
+Backups are plain files on the server itself (the host), **not inside Docker**, in `/var/backups/damis/`
+(readable by root only). They can be copied anywhere with ordinary tools.
+
+    /var/backups/damis/
+    ├── daily/20261204-031500/      daily backup, every night at 03:15, kept 30 days
+    ├── 20261124-101500/            backup made by every deployment (deploy/deploy.sh), kept until removed by hand
+    └── 20261124-091200-switch/     backup made once when the site moved to Docker
+
+Every backup directory contains:
+
+| File | Content |
+|---|---|
+| `database.sql.gz` | Complete dump of the MySQL database (users, experiments, datasets, pages, settings) |
+| `uploads.tar.gz` | Uploaded and generated files (`public/uploads`: datasets, experiment results) |
+| `awstats.tar.gz` | Web statistics history |
+| `services.yml`, `env` | Application configuration and the secrets file `.env` (passwords: keep the copies private) |
+| `revisions.txt` | Git commit of each of the three repositories that was running |
+
+The daily backup is `deploy/backup.sh`, started by `/etc/cron.d/damis-backup` (installed by `deploy/deploy.sh`).
+Its log is `/var/log/damis-backup.log`; a backup that fails is removed, so every directory is complete. The number
+of days kept is `BACKUP_KEEP_DAYS` (default 30). A backup can be made at any time:
+
+    cd ~/DAMIS-GUI && sudo deploy/backup.sh            # into /var/backups/damis/daily/<date-time>/
+
+Check that the backups run:
+
+    sudo ls -l /var/backups/damis/daily/
+    sudo tail /var/log/damis-backup.log
+
+**Copying elsewhere.** Run on another computer (it needs SSH access to the server; `sudo` on the server reads the
+root-only directory):
+
+    rsync -a --rsync-path="sudo rsync" <user>@damis.midas.lt:/var/backups/damis/ ~/damis-backups/
+
+or a single backup as one file:
+
+    ssh <user>@damis.midas.lt 'sudo tar -C /var/backups/damis/daily -cf - 20261204-031500' > damis-20261204.tar
+
+**Restoring** (on the server, in `~/DAMIS-GUI`, `B` = a backup directory):
+
+    B=/var/backups/damis/daily/20261204-031500
+    sudo docker compose stop php                     # no requests or cron jobs meanwhile
+    sudo gzip -dc $B/database.sql.gz | sudo docker compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot "$MYSQL_DATABASE"'
+    sudo tar -C public -xzf $B/uploads.tar.gz        # uploaded files
+    sudo cat $B/awstats.tar.gz | sudo docker compose exec -T awstats tar -C /var/lib/awstats -xzf -   # statistics
+    sudo docker compose start php
+
+On a new server: install Docker and clone the three repositories (see "Deployment"), copy `$B/env` to
+`~/DAMIS-GUI/.env` (and the HTTPS certificate files it names) and `$B/services.yml` to `~/DAMIS-GUI/config/`, check out the commits in `revisions.txt`,
+start the stack with `sudo docker compose up -d --build` and restore as above.
 
 Initial configuration
 =========
