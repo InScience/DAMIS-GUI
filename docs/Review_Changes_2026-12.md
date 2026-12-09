@@ -27,7 +27,15 @@
 - The file in question (a table of news headlines) was read incorrectly when uploaded. The system guessed the separator between columns from a single line in the middle of the file, and because the headlines contain many spaces, it chose the space. Each headline was split into words, so the table had no correct columns and the conversion to XLS failed.
 - The separator is now chosen by checking the first lines of the file: the comma, semicolon, tab or space that gives every line the same number of columns. Text in quotes (for example a headline with commas) is not split.
 - Text containing commas, quotes, spaces or line breaks is now stored correctly, so it stays in one column. Line breaks inside a text become spaces, because the ARFF format keeps each row on one line.
+- The same cause made the TAB download look as if tabs were simply put in place of spaces: every word had become a separate column. With the columns read correctly, the TAB, CSV and TXT downloads keep each text in one column.
+- Uploading from MIDAS uses the same conversion, so the header row is no longer merged into one column.
 - Tested with the reviewed file: all 2,870 rows and 4 columns are read, and both the XLS and XLSX downloads work.
+
+## 5. RDF and MLP
+
+- RDF and MLP are classification methods, so the data must say which column is the class. The standard experiments work because their data files already contain a class column. Data uploaded as CSV, TXT or XLS has no class column marked, so the calculation stopped with "File is not valid. No class attribute".
+- To use RDF or MLP with your own data, put the "Požymių atrinkimas" (feature selection) component between the data file and RDF/MLP and choose the class column in "Klasės požymis". Tested: with the iris data, both RDF and MLP finish this way.
+- While testing, another problem was found and fixed: after the calculation service was restarted (for example after a server reboot), it could not run any calculations until it was reinstalled. It now starts correctly after a restart.
 - Files saved by Excel as "CSV UTF-8" start with an invisible marker. It is now removed, so the first column name is read correctly.
 - A column without a name (usually the first column with row numbers) gets a name by its position: the first column is `attribute_0`, the second `attribute_1`, and so on. Files uploaded earlier with such a column were corrected.
 - Column names in the downloads keep their original upper and lower case letters.

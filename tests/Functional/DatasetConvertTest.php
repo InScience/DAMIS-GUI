@@ -46,6 +46,35 @@ class DatasetConvertTest extends DamisWebTestCase
         self::assertEquals(self::ROWS, $this->download($dataset, $route, $reader));
     }
 
+    /** @return iterable<string, array{string, string}> */
+    public static function textFormats(): iterable
+    {
+        yield 'csv' => ['convert_csv', ','];
+        yield 'tab' => ['convert_tab', "\t"];
+        yield 'txt' => ['convert_txt', ' '];
+    }
+
+    /** text downloads keep one value per column: text with spaces is quoted, not split into words */
+    #[\PHPUnit\Framework\Attributes\DataProvider('textFormats')]
+    /** @dataProvider textFormats */
+    public function testTextDownloadKeepsColumns(string $route, string $delimiter): void
+    {
+        $this->client->loginUser($this->createUser('owner'));
+        $dataset = $this->upload();
+
+        $this->client->request('GET', '/datasets/'.$dataset->getDatasetId().'/'.$route);
+        self::assertResponseIsSuccessful();
+        $stream = fopen('php://memory', 'w+');
+        fwrite($stream, $this->client->getInternalResponse()->getContent());
+        rewind($stream);
+        $rows = [];
+        while (($row = fgetcsv($stream, null, $delimiter, '"', '\\')) !== false) {
+            $rows[] = $row;
+        }
+
+        self::assertEquals(self::ROWS, $rows);
+    }
+
     /** files converted before the fix get the same name (migration Version20261209130000) */
     public function testNamelessAttributeIsRepaired(): void
     {
