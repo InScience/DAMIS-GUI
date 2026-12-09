@@ -40,6 +40,21 @@ GitHub Actions (`.github/workflows/ci.yml`) run all three on every push and pull
 `docker compose up --build`, together with InScience/DAMIS and InScience/DAMIS_WebService (the branch of the
 same name when it exists, otherwise the default branch), plus `composer audit` and `npm audit` (also weekly).
 
+If the "Dependency audit" job fails with no code change (typically the Monday scheduled run), a new
+vulnerability (CVE/GHSA advisory) was published for a locked dependency. The failing step (`composer audit`
+or `npm audit`) names the package, its dependency path and the advisory. To fix it, update the lock file
+in the running Docker environment and commit it:
+
+- npm: `docker compose exec -u www-data php npm audit fix --package-lock-only`, then
+  `docker compose exec -u www-data php npm audit --package-lock-only --audit-level=high` must pass;
+- Composer: `docker compose exec -u www-data php composer update <vendor/package> --with-all-dependencies`, then
+  `docker compose exec -u www-data php composer audit --locked`.
+
+Check that the frontend still builds (`npm run build`) and the tests pass. If `audit fix` cannot reach the fixed
+version because a parent package pins the old one, force it with `overrides` in `package.json`; if no fixed
+version exists yet for a Composer package, list the advisory with a reason in `config.audit.ignore` in
+`composer.json` until there is one.
+
 Deployment (damis.midas.lt)
 =========
 
