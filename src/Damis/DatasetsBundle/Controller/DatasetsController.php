@@ -299,7 +299,7 @@ class DatasetsController extends AbstractController
         $firstDataRow = reset($rows);
 
         foreach ($headerRow as $key => $header) {
-            $attributeName = $hasHeaders ? preg_replace('/[^\w\d_]/', '_', (string) $header) : 'attribute_' . $key;
+            $attributeName = $hasHeaders ? ReadFile::attributeName($header, $key) : 'attribute_' . $key;
             $sampleValue = $firstDataRow[$key] ?? null;
             $type = 'STRING';
             if (is_numeric($sampleValue)) {
@@ -310,7 +310,7 @@ class DatasetsController extends AbstractController
 
         $arff .= '@DATA' . PHP_EOL;
         foreach ($rows as $row) {
-            $arff .= implode(',', array_values($row)) . PHP_EOL;
+            $arff .= ReadFile::arffDataLine($row) . PHP_EOL;
         }
 
         // Save ARFF file
@@ -742,12 +742,7 @@ class DatasetsController extends AbstractController
 
             if (!$isData) {
                 if (str_starts_with($firstToken, '@attribute')) {
-                    $str = preg_replace('/\s+/i', " ", $firstToken);
-                    $parts = explode(' ', trim($str));
-
-                    if (count($parts) >= 2) {
-                        $headers[] = $parts[1];
-                    }
+                    $headers[] = ReadFile::attributeLineName($row[0]);
                 } elseif (str_starts_with($firstToken, '@data')) {
                     $isData = true;
                 }
@@ -848,12 +843,7 @@ class DatasetsController extends AbstractController
 
             if (!$isData) {
                 if (str_starts_with($firstToken, '@attribute')) {
-                    $str = preg_replace('/\s+/i', " ", $firstToken);
-                    $parts = explode(' ', trim($str));
-
-                    if (count($parts) >= 2) {
-                        $headers[] = $parts[1];
-                    }
+                    $headers[] = ReadFile::attributeLineName($row[0]);
                 } elseif (str_starts_with($firstToken, '@data')) {
                     $isData = true;
                 }
@@ -923,12 +913,7 @@ class DatasetsController extends AbstractController
 
             if (!$isData) {
                 if (str_starts_with($firstToken, '@attribute')) {
-                    $str = preg_replace('/\s+/i', " ", $firstToken);
-                    $parts = explode(' ', trim($str));
-
-                    if (count($parts) >= 2) {
-                        $headers[] = $parts[1];
-                    }
+                    $headers[] = ReadFile::attributeLineName($row[0]);
                 } elseif (str_starts_with($firstToken, '@data')) {
                     $isData = true;
                 }
@@ -998,12 +983,7 @@ class DatasetsController extends AbstractController
 
             if (!$isData) {
                 if (str_starts_with($firstToken, '@attribute')) {
-                    $str = preg_replace('/\s+/i', " ", $firstToken);
-                    $parts = explode(' ', trim($str));
-
-                    if (count($parts) >= 2) {
-                        $headers[] = $parts[1];
-                    }
+                    $headers[] = ReadFile::attributeLineName($row[0]);
                 } elseif (str_starts_with($firstToken, '@data')) {
                     $isData = true;
                 }
@@ -1091,12 +1071,7 @@ class DatasetsController extends AbstractController
 
             if (!$isData) {
                 if (str_starts_with($firstToken, '@attribute')) {
-                    $str = preg_replace('/\s+/i', " ", $firstToken);
-                    $parts = explode(' ', trim($str));
-
-                    if (count($parts) >= 2) {
-                        $headers[] = $parts[1];
-                    }
+                    $headers[] = ReadFile::attributeLineName($row[0]);
                 } elseif (str_starts_with($firstToken, '@data')) {
                     $isData = true;
                 }

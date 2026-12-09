@@ -16,6 +16,70 @@ use Symfony\Component\HttpFoundation\Response;
 
 class ReadFile
 {
+    /**
+     * ARFF attribute name for a column header of an uploaded table; a column without a header (often an
+     * exported row number) gets attribute_<column index>, because an empty name breaks the ARFF file.
+     */
+    public static function attributeName($header, $key): string
+    {
+        $name = preg_replace('/[^\w\d_]/', '_', trim((string) $header));
+
+        return $name === '' ? 'attribute_' . $key : $name;
+    }
+
+    /**
+     * Delimiter of an uploaded csv/txt table: the first of comma, semicolon, tab and space that splits the first
+     * 20 records into the same number (> 1) of columns. Quoted text ("a, b c", also over several lines) is one
+     * value. Without such a delimiter: the one found most often in the first line.
+     */
+    public static function detectDelimiter(string $path): string
+    {
+        $delimiters = [',', ';', "\t", ' '];
+        foreach ($delimiters as $delimiter) {
+            $counts = [];
+            $handle = fopen($path, 'r');
+            while ($handle && count($counts) < 20 && ($record = fgetcsv($handle, null, $delimiter, '"', '\\')) !== false) {
+                if ($record !== [null]) { // blank line
+                    $counts[] = count($delimiter === ' ' ? array_filter($record, fn ($cell) => trim((string) $cell) !== '') : $record);
+                }
+            }
+            if ($handle) {
+                fclose($handle);
+            }
+            $counts = array_unique($counts);
+            if (count($counts) === 1 && reset($counts) > 1) {
+                return $delimiter;
+            }
+        }
+        $handle = fopen($path, 'r');
+        $first = $handle ? (string) fgets($handle) : '';
+        if ($handle) {
+            fclose($handle);
+        }
+        $found = array_map(fn ($delimiter) => substr_count($first, $delimiter), $delimiters);
+
+        return $delimiters[array_search(max($found), $found, true)];
+    }
+
+    /**
+     * One @data line: values with a delimiter, quote or space are quoted ("" inside), as getRows() reads them back.
+     * An ARFF instance is one line, so line breaks inside a value become spaces.
+     */
+    public static function arffDataLine(array $row): string
+    {
+        return implode(',', array_map(function ($value) {
+            // ASCII classes only: \s and \R would also match bytes of UTF-8 letters (ą is C4 85)
+            $value = preg_replace('/[ \t]*[\r\n]+[ \t]*/', ' ', (string) $value);
+
+            return preg_match('/[ \t,"\'%{}]/', $value) ? '"' . str_replace('"', '""', $value) . '"' : $value;
+        }, array_values($row)));
+    }
+
+    /** Name of an "@attribute <name> <type>" line, in its original case. */
+    public static function attributeLineName(string $line): string
+    {
+        return preg_split('/\s+/', trim($line), 3)[1] ?? '';
+    }
 
     /**
      * Reads file and returns rows
@@ -42,17 +106,7 @@ class ReadFile
         } elseif ($format == 'arff')
             $delimiter = ",";
         else {
-            $delimiters = ['comma'     => ",", 'semicolon' => ";", 'space'     => " ", 'tab'       => "\t"];
-            $content = file_get_contents($path);
-            $content = explode("\n", $content);
-            // Find most often delimeter
-            foreach ($delimiters as $key => $delim) {
-                $res[$key] = substr_count(trim($content[(int) floor(count($content)/ 2)]), $delim);
-            }
-            arsort($res);
-            $first_key = array_key_first($res);
-
-            $delimiter = $delimiters[$first_key];
+            $delimiter = self::detectDelimiter($path);
         }
 
         if (($handle = fopen($path, "r")) !== false) {
@@ -63,6 +117,10 @@ class ReadFile
 
                 $num = count($data);
                 $row++;
+                if ($row === 1) {
+                    // UTF-8 byte order mark of files saved by Excel ("CSV UTF-8")
+                    $data[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string) $data[0]);
+                }
                 for ($c = 0; $c < $num; $c++) {
                     // String should be not empty. If string is '0', empty function return true
                     $trimmed = trim((string) $data[$c]);

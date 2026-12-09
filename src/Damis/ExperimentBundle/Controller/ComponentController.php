@@ -383,7 +383,7 @@ class ComponentController extends AbstractController
                     $firstDataRow = reset($rows);
 
                     foreach ($headerRow as $key => $header) {
-                        $attributeName = $hasHeaders ? preg_replace('/[^\w\d_]/', '_', (string) $header) : 'attribute_' . $key;
+                        $attributeName = $hasHeaders ? ReadFile::attributeName($header, $key) : 'attribute_' . $key;
                         $sampleValue = $firstDataRow[$key] ?? null;
                         $type = 'STRING';
                         if (is_numeric($sampleValue)) {
@@ -394,7 +394,7 @@ class ComponentController extends AbstractController
 
                     $arff .= '@DATA' . PHP_EOL;
                     foreach ($rows as $row) {
-                        $arff .= implode(',', array_values($row)) . PHP_EOL;
+                        $arff .= ReadFile::arffDataLine($row) . PHP_EOL;
                     }
 
                     $arffFileName = uniqid() . '_' . pathinfo($orgFileName, PATHINFO_FILENAME) . '.arff';
@@ -988,8 +988,11 @@ class ComponentController extends AbstractController
             $arff .= '@relation ' . $filename . PHP_EOL;
             if ($hasHeaders) {
                 foreach ($rows[1] as $key => $header) {
-                    // Remove spaces in header, to fit arff format
-                    $header = preg_replace('/\s+/', '_', (string) $header);
+                    // Remove spaces in header, to fit arff format; an empty header gets a name
+                    $header = preg_replace('/\s+/', '_', trim((string) $header));
+                    if ($header === '') {
+                        $header = 'attribute_' . $key;
+                    }
 
                     // Check string is numeric or normal string
                     if (isset($rows[2][$key]) && is_numeric($rows[2][$key])) {
@@ -1022,14 +1025,7 @@ class ComponentController extends AbstractController
                 unset($rows[1]);
             }
             foreach ($rows as $row) {
-                foreach ($row as $key => $value) {
-                    if ($key > 0) {
-                        $arff .= ',' . $value;
-                    } else {
-                        $arff .= $value;
-                    }
-                }
-                $arff .= PHP_EOL;
+                $arff .= ReadFile::arffDataLine($row) . PHP_EOL;
             }
             $dir = substr((string) $entity->getFile()['path'], 0, strripos((string) $entity->getFile()['path'], '.'));
             $projectDir = $this->getParameter('kernel.project_dir');

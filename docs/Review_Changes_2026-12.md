@@ -21,3 +21,14 @@
 - Three of the four standard experiments (RDF, Norm_stub_duom_analize, exampleAlgorithm) failed because their data files had been uploaded before the system was moved to the current server and were never copied over.
 - The same files were uploaded again in January 2026. The standard experiments now use these copies, so they run again.
 - A data file used by a standard experiment can no longer be deleted accidentally. Its author can remove it from their list, but the file is kept.
+
+## 4. Conversion to XLS
+
+- The file in question (a table of news headlines) was read incorrectly when uploaded. The system guessed the separator between columns from a single line in the middle of the file, and because the headlines contain many spaces, it chose the space. Each headline was split into words, so the table had no correct columns and the conversion to XLS failed.
+- The separator is now chosen by checking the first lines of the file: the comma, semicolon, tab or space that gives every line the same number of columns. Text in quotes (for example a headline with commas) is not split.
+- Text containing commas, quotes, spaces or line breaks is now stored correctly, so it stays in one column. Line breaks inside a text become spaces, because the ARFF format keeps each row on one line.
+- Tested with the reviewed file: all 2,870 rows and 4 columns are read, and both the XLS and XLSX downloads work.
+- Files saved by Excel as "CSV UTF-8" start with an invisible marker. It is now removed, so the first column name is read correctly.
+- A column without a name (usually the first column with row numbers) gets a name by its position: the first column is `attribute_0`, the second `attribute_1`, and so on. Files uploaded earlier with such a column were corrected.
+- Column names in the downloads keep their original upper and lower case letters.
+- Files that were already uploaded incorrectly cannot be repaired automatically. They have to be uploaded again.
