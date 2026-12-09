@@ -520,6 +520,12 @@ class ExecuteExperimentCommand extends Command
         }
         $em->flush();
 
+        // the tasks done above make the next steps of their workflows ready: run those now instead of at the
+        // next cron minute. Ends because every task taken here left WorkflowTaskIsRunning 0, the only state queried.
+        if ($workflowTasks || $workflowTasksUn) {
+            return $this->execute($input, $output);
+        }
+
         // find finished experiments and set to finished
 
         $experimentsToCloe = $em->getRepository(Experiment::class)->getClosableExperiments(100);
