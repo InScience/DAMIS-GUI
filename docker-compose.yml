@@ -44,7 +44,7 @@ services:
       # application address the service uses to download dataset files
       DAMIS_SERVICE_WSDL: ${DAMIS_SERVICE_WSDL:-http://damis-service/cgi-bin/DamisService.cgi?wsdl}
       DAMIS_DATA_HOST: ${DAMIS_DATA_HOST:-http://apache}
-      # static AWStats pages shown to administrators (see the awstats service)
+      # static AWStats pages, public under /statistics (see the awstats service)
       DAMIS_AWSTATS_DIR: /var/lib/damis-awstats
     volumes:
       - ./:/var/www/html
@@ -120,7 +120,7 @@ services:
     restart: unless-stopped
 
   # Web statistics (AWStats): reads the apache access logs every hour and builds static pages (LT, EN) that
-  # administrators open in the application (admin menu, /admin/statistics). Logs are kept LOG_RETENTION_DAYS.
+  # everyone opens in the application (help menu, /statistics). Logs are kept LOG_RETENTION_DAYS.
   awstats:
     build: ./docker/awstats
     environment:

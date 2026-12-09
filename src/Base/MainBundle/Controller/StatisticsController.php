@@ -8,15 +8,13 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * Web statistics for administrators. The awstats container (docker/awstats) builds static AWStats pages every
- * hour into %damis_awstats_dir%/<lang>/<YYYY-MM>/ (Lithuanian and English) plus icon/; they are shown in the
- * admin layout. Only AWStats page and icon file names inside that directory are served.
+ * Public web statistics (help menu). The awstats container (docker/awstats) builds static AWStats pages every
+ * hour into %damis_awstats_dir%/<lang>/<YYYY-MM>/ (Lithuanian and English) plus icon/; they are built without
+ * the visitor host (IP address) sections. Only AWStats page and icon file names inside that directory are served.
  */
-#[Route('/admin/statistics')]
-#[IsGranted('ROLE_ADMIN')]
+#[Route('/statistics')]
 class StatisticsController extends AbstractController
 {
     public function __construct(
@@ -61,7 +59,7 @@ class StatisticsController extends AbstractController
         return $response;
     }
 
-    /** Icons referenced by the pages (AWStats DirIcons = /admin/statistics/icon). */
+    /** Icons referenced by the pages (AWStats DirIcons = /statistics/icon). */
     #[Route('/icon/{path}', name: 'statistics_icon', requirements: ['path' => '[A-Za-z0-9_\-]+(/[A-Za-z0-9_.\-]+)*\.(png|gif|jpg|ico)'], methods: ['GET'])]
     public function icon(string $path): Response
     {

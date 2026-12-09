@@ -12,13 +12,16 @@ LogFormat=1
 SiteDomain="__SITE_DOMAIN__"
 HostAliases="localhost 127.0.0.1 __SITE_DOMAIN__"
 
-# no reverse DNS and no country statistics (no GeoIP plugin, section hidden); full IP addresses are kept
+# no reverse DNS and no country statistics (no GeoIP plugin, section hidden)
 DNSLookup=0
 ShowDomainsStats=0
+# the pages are public (help menu): no visitor hosts (IP addresses) and no login names; visitor counts stay
+ShowHostsStats=0
+ShowAuthenticatedUsers=0
 
 DirData="/var/lib/awstats"
 # icons are served by the application under the same URL prefix as the pages (StatisticsController)
-DirIcons="/admin/statistics/icon"
+DirIcons="/statistics/icon"
 
 # statistics are only updated by the hourly job, never from the browser
 AllowToUpdateStatsFromBrowser=0

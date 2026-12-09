@@ -5,6 +5,7 @@ namespace Damis\DatasetsBundle\Controller;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Damis\EntitiesBundle\Entity\Parametervalue;
+use Damis\ExperimentBundle\Entity\Experiment;
 use Damis\DatasetsBundle\Security\DatasetVoter;
 use Base\MainBundle\Controller\RequestInputTrait;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -96,10 +97,13 @@ class DatasetsController extends AbstractController
         // (string): json_decode(null) is deprecated; a missing list deletes nothing instead of a foreach over null
         $files = json_decode((string) $request->request->get('file-delete-list'));
         $em = $this->doctrine->getManager();
+        // input files of experiment examples are referenced only in the examples' workflows, not by tasks
+        $exampleDatasetIds = $em->getRepository(Experiment::class)->getExampleDatasetIds();
         foreach ((array) $files as $id) {
             $file = $em->getRepository(Dataset::class)->findOneByDatasetId($id);
             if ($file && ($file->getUser() == $user)) {
-                $inUse = $em->getRepository(Parametervalue::class)->checkDatasets($id);
+                $inUse = $em->getRepository(Parametervalue::class)->checkDatasets($id)
+                    || isset($exampleDatasetIds[(int) $id]);
                 if (!$inUse) {
                     $filePath = $this->getParameter('kernel.project_dir') . '/public' . $file->getFilePath();
                     if ($file->getFilePath() && file_exists($filePath)) {

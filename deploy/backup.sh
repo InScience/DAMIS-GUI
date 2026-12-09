@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Backs up DAMIS running in Docker: the database (dump from the mysql container), the uploaded files, the
-# configuration and the revisions of the three repositories.
+# Backs up DAMIS running in Docker to the host: the database (dump from the mysql container), the uploaded files,
+# the web statistics history, the configuration and the revisions of the three repositories.
 #
 #   sudo deploy/backup.sh         daily backup into /var/backups/damis/daily/<timestamp>/; daily backups older than
 #                                 BACKUP_KEEP_DAYS (default 30) days are removed afterwards
 #   sudo deploy/backup.sh DIR     backup into DIR, nothing removed (used by deploy/deploy.sh)
 #
 # deploy/deploy.sh installs /etc/cron.d/damis-backup, which runs the daily backup at 03:15 (log:
-# /var/log/damis-backup.log). Restore: see README.md, "Deployment".
+# /var/log/damis-backup.log). Where they are, copying and restoring: README.md, "Backups".
 set -euo pipefail
 
 GUI_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -30,6 +30,9 @@ dc exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysqldump -uroot -
 # mysqldump ends a complete dump with this line
 [ "$(gzip -dc "$DIR/database.sql.gz" | tail -n 1 | cut -c 1-17)" = "-- Dump completed" ]
 tar -C "$GUI_DIR/public" -czf "$DIR/uploads.tar.gz" uploads
+# web statistics history (only in a Docker volume; its access logs are deleted after 90 days); optional
+dc exec -T awstats tar -C /var/lib/awstats -czf - . > "$DIR/awstats.tar.gz" \
+    || { rm -f "$DIR/awstats.tar.gz"; log "web statistics not backed up (awstats container not running)"; }
 cp -a "$GUI_DIR/config/services.yml" "$DIR/"
 [ ! -f "$GUI_DIR/.env" ] || cp -a "$GUI_DIR/.env" "$DIR/env"
 for repo in DAMIS-GUI DAMIS_WebService DAMIS; do

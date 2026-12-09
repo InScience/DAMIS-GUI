@@ -33,7 +33,6 @@ class PagesTest extends DamisWebTestCase
         yield 'new experiment' => ['/experiment/new.html'];
         yield 'datasets' => ['/datasets/list.html'];
         yield 'profile' => ['/profile/change-password'];
-        yield 'statistics' => ['/admin/statistics'];
     }
 
     public function testConfirmedUserOpensExperimentEditor(): void

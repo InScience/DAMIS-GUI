@@ -1,5 +1,5 @@
 # AWStats for the DAMIS GUI: reads the apache access logs every hour and builds static pages
-# (Lithuanian and English), which the application shows to administrators (/admin/statistics).
+# (Lithuanian and English), which the application shows to everyone (help menu, /statistics).
 FROM ubuntu:26.04
 
 ENV DEBIAN_FRONTEND=noninteractive

@@ -69,6 +69,52 @@ class ExperimentRepository extends EntityRepository
     }
 
     /**
+     * Dataset ids stored in the workflows of EXAMPLE experiments as values of the output parameters of the
+     * local file components (existing file, uploaded file, MIDAS file - components without a service host).
+     * Examples have no workflow tasks, so these input files are referenced only here.
+     *
+     * @return array<int, true>
+     */
+    public function getExampleDatasetIds(): array
+    {
+        $em = $this->getEntityManager();
+        $status = $em->getRepository(Experimentstatus::class)->findOneBy(['experimentstatus' => 'EXAMPLE']);
+        if (!$status) {
+            return [];
+        }
+
+        // output parameters (connection type 2) of components that run locally
+        $fileOutputParameters = [];
+        foreach ($em->getRepository(Parameter::class)->findAll() as $parameter) {
+            $component = $parameter->getComponent();
+            if ($component && !$component->getWsdlRunHost()
+                && $parameter->getConnectionType() && 2 == $parameter->getConnectionType()->getId()) {
+                $fileOutputParameters[(int) $parameter->getId()] = true;
+            }
+        }
+
+        $ids = [];
+        foreach ($this->findBy(['status' => $status]) as $experiment) {
+            // GUI data: boxes JSON *** connections JSON
+            $boxes = json_decode(html_entity_decode(explode('***', (string) $experiment->getGuiData())[0]), true);
+            if (!is_array($boxes)) {
+                continue;
+            }
+            foreach ($boxes as $box) {
+                foreach ((array) ($box['form_parameters'] ?? []) as $formParameter) {
+                    $id = (int) ($formParameter['id'] ?? 0);
+                    $value = $formParameter['value'] ?? null;
+                    if (isset($fileOutputParameters[$id]) && is_numeric($value)) {
+                        $ids[(int) $value] = true;
+                    }
+                }
+            }
+        }
+
+        return $ids;
+    }
+
+    /**
      * Returns all experiment examples
      *
      * @return Query
