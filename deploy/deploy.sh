@@ -3,8 +3,11 @@
 # set up once by deploy/switch-to-docker.sh): the GUI (this repository), the computing service (DAMIS_WebService)
 # and the algorithms (DAMIS).
 #
-#   sudo deploy/deploy.sh             update the three repositories to origin/master, then deploy
-#   sudo deploy/deploy.sh --no-pull   deploy the code as it is checked out
+#   sudo deploy/deploy.sh                   update the three repositories to origin/master, then deploy
+#   sudo deploy/deploy.sh --no-pull         deploy the code as it is checked out
+#   sudo deploy/deploy.sh --update-images   code as checked out; newest images: the ready-made ones (MySQL) pulled
+#                                           again, the own ones rebuilt without cache (current Ubuntu/Debian
+#                                           packages); deploy/update-containers.sh runs this
 #
 # The three repositories are sibling checkouts (<dir>/DAMIS-GUI, <dir>/DAMIS_WebService, <dir>/DAMIS); missing
 # ones are cloned from github.com/InScience. Every run first backs up the database, the uploaded files and the
@@ -59,8 +62,16 @@ update_code() {
 
 deploy() {
     # images first (new base image versions, DamisService and the algorithms rebuilt from the checkouts)
-    log "building the images"
-    dc build --pull
+    if [ "$FRESH_IMAGES" = 1 ]; then
+        log "pulling the newest ready-made images"
+        dc pull --ignore-buildable
+        # without the cache the apt-get/pecl steps install the current package versions
+        log "building the images from scratch"
+        dc build --pull --no-cache
+    else
+        log "building the images"
+        dc build --pull
+    fi
     # no new experiment starts while the code changes (cron starts again with the php container)
     # shellcheck disable=SC2016 # expanded by the shell in the container
     dc exec -T php sh -c 'kill "$(cat /var/run/crond.pid)"' 2> /dev/null || true
@@ -113,12 +124,20 @@ smoke_test() {
 # everything in functions: "git pull" may replace this file while it runs
 main() {
     PULL=1
-    [ "${1:-}" != --no-pull ] || PULL=0
+    FRESH_IMAGES=0
+    case "${1:-}" in
+        '') ;;
+        --no-pull) PULL=0 ;;
+        --update-images) PULL=0; FRESH_IMAGES=1 ;;
+        *) die "unknown option $1 (see the top of $0)" ;;
+    esac
     preflight
     backup
     update_code
     deploy
     smoke_test
+    # the images the containers ran before (untagged now); keeps the disk from filling up
+    log "removing replaced images: $(docker image prune -f | tail -1)"
     log "done, backup in $BACKUP_DIR"
 }
 

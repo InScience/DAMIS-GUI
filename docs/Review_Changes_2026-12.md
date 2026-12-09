@@ -36,6 +36,14 @@
 - RDF and MLP are classification methods, so the data must say which column is the class. The standard experiments work because their data files already contain a class column. Data uploaded as CSV, TXT or XLS has no class column marked, so the calculation stopped with "File is not valid. No class attribute".
 - To use RDF or MLP with your own data, put the "Požymių atrinkimas" (feature selection) component between the data file and RDF/MLP and choose the class column in "Klasės požymis". Tested: with the iris data, both RDF and MLP finish this way.
 - While testing, another problem was found and fixed: after the calculation service was restarted (for example after a server reboot), it could not run any calculations until it was reinstalled. It now starts correctly after a restart.
+
+## 6. Updating the Containers
+
+- New script `deploy/update-containers.sh` updates all containers with one command: `sudo deploy/update-containers.sh`.
+- It downloads the newest ready-made images (MySQL) and rebuilds the system's own images from scratch, so the software inside them gets the latest security updates. Then the containers are recreated from the new images. The code of the system is not changed.
+- As with every update, a backup is made first, the script does not run while an experiment is being calculated, and the site is checked automatically at the end.
+- Old images are removed afterwards, so they do not fill up the disk.
+- The README describes when to run it (about once a month, or after a security notice).
 - Files saved by Excel as "CSV UTF-8" start with an invisible marker. It is now removed, so the first column name is read correctly.
 - A column without a name (usually the first column with row numbers) gets a name by its position: the first column is `attribute_0`, the second `attribute_1`, and so on. Files uploaded earlier with such a column were corrected.
 - Column names in the downloads keep their original upper and lower case letters.

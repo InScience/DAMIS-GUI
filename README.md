@@ -77,6 +77,15 @@ administrator account it also runs `tests/smoke/smoke.sh`; the password is typed
     export SMOKE_USER=<admin>; read -rsp 'password: ' SMOKE_PASSWORD; export SMOKE_PASSWORD
     sudo --preserve-env=SMOKE_USER,SMOKE_PASSWORD deploy/deploy.sh
 
+**Updating the containers:** `sudo deploy/update-containers.sh` brings the containers up to date without changing the
+code. The ready-made images (MySQL) are pulled again and the own images (Apache, PHP, DamisService, AWStats) are rebuilt
+without cache on the newest base images, so the packages inside them get the current security updates; then the
+containers are recreated. It is a deployment with `--update-images` (backup first, refused while an experiment runs,
+smoke tests at the end) and takes longer than a normal one, because DamisService and the algorithms are compiled
+again. The containers keep running during the build; the site is down only while they restart (a minute or two). Run it
+about once a month, or after a security notice for Ubuntu, Debian, PHP, Apache or MySQL. Every deployment then
+removes the images that were replaced (`docker image prune`).
+
 Backups: see the next section.
 
 Everyday commands, in `~/DAMIS-GUI`: `sudo docker compose ps`, `sudo docker compose logs -f php`,
