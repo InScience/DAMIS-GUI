@@ -1,6 +1,6 @@
 # Tests of the DAMIS GUI on GitHub Actions:
-# - audit: known vulnerabilities in the locked PHP and JavaScript dependencies (also weekly, so new advisories
-#   for an unchanged lock file are noticed);
+# - audit: known vulnerabilities in the locked PHP and JavaScript dependencies; also weekly, where new advisories
+#   for an unchanged lock file show as a warning instead of failing the run;
 # - stack: the whole Docker Compose environment (GUI, MySQL, DamisService built from InScience/DAMIS and
 #   InScience/DAMIS_WebService) is built and started, then the PHPUnit suite, the HTTP smoke test and the
 #   DamisService SOAP test run against it.
@@ -47,17 +47,38 @@ jobs:
       - name: composer validate
         run: composer validate --no-check-publish
 
-      # vulnerabilities fail the job; abandoned packages are only listed (doctrine/annotations is still
-      # needed by APYDataGridBundle)
+      # Vulnerabilities fail a push or pull request. In the weekly run they only warn (the run stays green and
+      # the advisories are in its summary): new advisories for an unchanged lock file mean "update soon", not a
+      # broken build. Abandoned packages are only listed (doctrine/annotations is still needed by APYDataGridBundle).
       - name: composer audit
-        run: composer audit --locked --abandoned=report
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          rc=0
+          composer audit --locked --abandoned=report > audit.txt 2>&1 || rc=$?
+          cat audit.txt
+          if [ "$rc" -ne 0 ]; then
+            { echo '### composer audit: packages to update'; echo '```'; cat audit.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning title=composer audit::security advisories for locked PHP packages (see the run summary; fix: composer update <package>)"
+            [ "$EVENT" = schedule ] || exit "$rc"
+          fi
 
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
 
       - name: npm audit
-        run: npm audit --package-lock-only --audit-level=high
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          rc=0
+          npm audit --package-lock-only --audit-level=high > audit.txt 2>&1 || rc=$?
+          cat audit.txt
+          if [ "$rc" -ne 0 ]; then
+            { echo '### npm audit: packages to update'; echo '```'; cat audit.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning title=npm audit::high or critical advisories for locked JavaScript packages (see the run summary)"
+            [ "$EVENT" = schedule ] || exit "$rc"
+          fi
 
   stack:
     name: Docker stack tests

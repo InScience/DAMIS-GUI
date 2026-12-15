@@ -42,6 +42,8 @@ Both are kept 30 days and removed automatically. Check that they run:
 
 Make a backup now: `sudo deploy/backup.sh`. Copying and restoring: [README](../README.md), section "Backups".
 
-## Completed changes
+## Completed updates
 
-- [Review_Changes_2026-12.md](Review_Changes_2026-12.md) – changes after the review, December 2026
+- [Upgrade_Report_v1_2025.pdf](Upgrade_Report_v1_2025.pdf) – version 1 (2025): PHP 5.4 / Symfony 2.8 → PHP 8.4 / Symfony 6.4
+- [Upgrade_Report_v2_2026.pdf](Upgrade_Report_v2_2026.pdf) – version 2 (2026): PHP 8.5 / Symfony 7.4, MySQL 8.4, Docker
+- [Review_Changes_2026-12.md](Review_Changes_2026-12.md) – fixes after the review, December 2026
