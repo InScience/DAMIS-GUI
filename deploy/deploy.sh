@@ -11,7 +11,7 @@
 #
 # The three repositories are sibling checkouts (<dir>/DAMIS-GUI, <dir>/DAMIS_WebService, <dir>/DAMIS); missing
 # ones are cloned from github.com/InScience. Every run first backs up the database, the uploaded files and the
-# configuration into /var/backups/damis/<timestamp>/ (deploy/backup.sh, also installed as a daily cron job), and
+# configuration into /var/backups/damis/deploy/<timestamp>/ (deploy/backup.sh, also a daily cron job), and
 # ends with smoke tests (https, DamisService over SOAP).
 # With SMOKE_USER and SMOKE_PASSWORD (an administrator) in the environment, tests/smoke/smoke.sh runs as well.
 set -euo pipefail
@@ -20,7 +20,7 @@ GUI_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 SRC_DIR=$(dirname "$GUI_DIR")
 APP_USER=$(stat -c %U "$GUI_DIR")
 BRANCH=${DAMIS_BRANCH:-master}
-BACKUP_DIR=/var/backups/damis/$(date +%Y%m%d-%H%M%S)
+BACKUP_DIR=/var/backups/damis/deploy/$(date +%Y%m%d-%H%M%S)
 
 log() { echo "[deploy] $*"; }
 die() { echo "[deploy] ERROR: $*" >&2; exit 1; }

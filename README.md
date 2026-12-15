@@ -58,6 +58,9 @@ version exists yet for a Composer package, list the advisory with a reason in `c
 Deployment (damis.midas.lt)
 =========
 
+**Short guide for administrators** (how to update and check the server, and the list of completed changes):
+[`DAMIS_Docs/`](DAMIS_Docs/README.md). The details are below.
+
 Production runs the same Docker stack with `docker-compose.prod.yml` on top: `APP_ENV=prod`, https on port 443
 with the server's certificate (http redirects to it, except `/uploads/` and requests between the containers),
 secrets from `.env`, no Mailpit, rotated container logs. MySQL and DamisService are published
@@ -83,7 +86,7 @@ installation again by itself. The host services stay installed (disabled); on da
 afterwards, so the backups below and a VM snapshot are the way back.
 
 **Updates:** `sudo deploy/deploy.sh` pulls origin/master of all three repositories (missing ones are cloned), backs up
-the database, uploads and configuration into `/var/backups/damis/<timestamp>/`, rebuilds the images, the PHP
+the database, uploads and configuration into `/var/backups/damis/deploy/<timestamp>/`, rebuilds the images, the PHP
 dependencies (without dev packages) and the frontend, restarts the containers (the php container migrates the
 database and rewrites the crontab on start) and ends with smoke tests (https, every DamisService operation over
 SOAP). `--no-pull` deploys the checkouts as they are. It refuses to run while an experiment is executing. With an
@@ -113,9 +116,10 @@ Backups are plain files on the server itself (the host), **not inside Docker**, 
 (readable by root only). They can be copied anywhere with ordinary tools.
 
     /var/backups/damis/
-    ├── daily/20261204-031500/      daily backup, every night at 03:15, kept 30 days
-    ├── 20261124-101500/            backup made by every deployment (deploy/deploy.sh), kept until removed by hand
-    └── 20261124-091200-switch/     backup made once when the site moved to Docker
+    ├── daily/20261204-031500/      daily backup, every night at 03:15
+    └── deploy/20261210-101500/     backup made by every deployment (deploy/deploy.sh)
+
+Both kinds are kept 30 days and then removed automatically.
 
 Every backup directory contains:
 
